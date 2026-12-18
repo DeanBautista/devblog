@@ -4,7 +4,7 @@ DevCore CMS is a full-stack blog and content management system. Readers can brow
 
 - **Live site:** https://devcore-cms-dean.vercel.app/
 - **Admin login:** https://devcore-cms-dean.vercel.app/admin/login
-- **Source code:** https://github.com/DeanBautista/devblog
+- **Source code:** https://github.com/DeanBautista/devcore-cms
 
 ## Features
 
