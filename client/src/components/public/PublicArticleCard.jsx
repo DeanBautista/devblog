@@ -84,7 +84,7 @@ export default function PublicArticleCard({ article, index = 0 }) {
           <img
             src={article.cover_image}
             alt={title}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
           />
         ) : (

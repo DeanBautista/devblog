@@ -86,7 +86,7 @@ export default function SearchResultCard({
     <article className="flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-low/70 px-3 py-2.5">
       <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-outline-variant/25 bg-surface-container-high">
         {imageSrc ? (
-          <img src={imageSrc} alt={normalizedTitle} className="h-full w-full object-cover" loading="lazy" />
+          <img src={imageSrc} alt={normalizedTitle} className="h-full w-full object-cover object-top" loading="lazy" />
         ) : (
           <div className={`h-full w-full bg-linear-to-br ${coverVariant}`} aria-hidden="true" />
         )}
