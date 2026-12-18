@@ -244,7 +244,7 @@ export default function ArticleDetail() {
             <img
               src={article.coverImage}
               alt={article.title}
-              className="h-56 w-full object-cover md:h-80 lg:h-105"
+              className="h-56 w-full object-cover object-top md:h-80 lg:h-105"
               loading="lazy"
             />
           ) : (
