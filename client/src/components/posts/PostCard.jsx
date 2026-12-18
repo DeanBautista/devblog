@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, ThumbsUp, Edit, Trash2 } from "lucide-react";
+import { isProtectedPostId } from "../../utils/protectedPosts";
 
 const STATUS_STYLES = {
   PUBLISHED: "border border-emerald-400/25 bg-emerald-500/10 text-emerald-300",
@@ -159,10 +160,11 @@ export default function PostCard({ post, onDelete, isDeleting = false }) {
   const metadataLine = buildMetaLine(post.tags, post.readTime);
   const postId = Number.parseInt(post?.id, 10);
   const hasValidPostId = Number.isInteger(postId) && postId > 0;
+  const isProtected = isProtectedPostId(postId);
   const normalizedSlug = typeof post?.slug === "string" ? post.slug.trim() : "";
 
   const handleOpenDeleteModal = () => {
-    if (!isDeleting) {
+    if (!isDeleting && !isProtected) {
       setDeleteModalOpen(true);
     }
   };
@@ -174,7 +176,7 @@ export default function PostCard({ post, onDelete, isDeleting = false }) {
   };
 
   const handleConfirmDelete = async () => {
-    if (!onDelete || isDeleting) {
+    if (!onDelete || isDeleting || isProtected) {
       return;
     }
 
@@ -185,6 +187,10 @@ export default function PostCard({ post, onDelete, isDeleting = false }) {
   };
 
   const handleEditClick = () => {
+    if (isProtected) {
+      return;
+    }
+
     if (normalizedSlug) {
       navigate(`/admin/newposts/${encodeURIComponent(normalizedSlug)}`);
       return;
@@ -213,18 +219,20 @@ export default function PostCard({ post, onDelete, isDeleting = false }) {
             <button
               type="button"
               onClick={handleEditClick}
-              disabled={!normalizedSlug && !hasValidPostId}
+              disabled={isProtected || (!normalizedSlug && !hasValidPostId)}
               className="rounded-md border border-outline-variant/30 p-2 text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={`Edit ${post.title}`}
+              title={isProtected ? "This post is protected" : undefined}
             >
               <Edit size={16} />
             </button>
             <button
               type="button"
               onClick={handleOpenDeleteModal}
-              disabled={isDeleting}
+              disabled={isDeleting || isProtected}
               className="rounded-md border border-outline-variant/30 p-2 text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={`Delete ${post.title}`}
+              title={isProtected ? "This post is protected" : undefined}
             >
               <Trash2 size={16} />
             </button>
@@ -280,18 +288,20 @@ export default function PostCard({ post, onDelete, isDeleting = false }) {
           <button
             type="button"
             onClick={handleEditClick}
-            disabled={!normalizedSlug && !hasValidPostId}
+            disabled={isProtected || (!normalizedSlug && !hasValidPostId)}
             className="w-fit rounded-md border border-outline-variant/30 p-2 text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={`Edit ${post.title}`}
+            title={isProtected ? "This post is protected" : undefined}
           >
             <Edit size={16} />
           </button>
           <button
             type="button"
             onClick={handleOpenDeleteModal}
-            disabled={isDeleting}
+            disabled={isDeleting || isProtected}
             className="w-fit rounded-md border border-outline-variant/30 p-2 text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
             aria-label={`Delete ${post.title}`}
+            title={isProtected ? "This post is protected" : undefined}
           >
             <Trash2 size={16} />
           </button>

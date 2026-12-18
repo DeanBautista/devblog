@@ -20,6 +20,7 @@ export function mapTagRow(tagRow) {
         name: String(tagRow?.name ?? '').trim(),
         slug: String(tagRow?.slug ?? '').trim(),
         usage_count: Number.parseInt(tagRow?.usage_count, 10) || 0,
+        is_protected: Boolean(Number.parseInt(tagRow?.is_protected, 10)),
     };
 }
 

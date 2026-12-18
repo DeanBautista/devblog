@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { normalizeSlug } = require('../utils/slug');
 const { withTransaction } = require('../utils/withTransaction');
+const { getProtectedPostIdsSql } = require('../utils/protectedPosts');
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 8;
@@ -9,6 +10,20 @@ const DEFAULT_POSTS_LIMIT = 5;
 const MAX_POSTS_LIMIT = 20;
 const MAX_SEARCH_QUERY_LENGTH = 100;
 const MAX_TAG_NAME_LENGTH = 50;
+const PROTECTED_POST_IDS_SQL = getProtectedPostIdsSql();
+
+async function tagIsUsedByProtectedPost(tagId, queryable = db) {
+  const [rows] = await queryable.query(
+    `SELECT 1
+     FROM post_tags
+     WHERE tag_id = ?
+       AND post_id IN (${PROTECTED_POST_IDS_SQL})
+     LIMIT 1`,
+    [tagId]
+  );
+
+  return rows.length > 0;
+}
 
 function toPositiveInteger(value, fallbackValue) {
   const parsedValue = Number.parseInt(value, 10);
@@ -57,6 +72,7 @@ function mapTagRow(row) {
     name: row.name,
     slug: row.slug,
     usage_count: Number.parseInt(row.usage_count, 10) || 0,
+    is_protected: Boolean(Number(row.is_protected)),
   };
 }
 
@@ -107,7 +123,13 @@ async function listTags(req, res) {
          t.id,
          t.name,
          t.slug,
-         COUNT(DISTINCT pt.post_id) AS usage_count
+         COUNT(DISTINCT pt.post_id) AS usage_count,
+         EXISTS (
+           SELECT 1
+           FROM post_tags protected_pt
+           WHERE protected_pt.tag_id = t.id
+             AND protected_pt.post_id IN (${PROTECTED_POST_IDS_SQL})
+         ) AS is_protected
        FROM tags t
        LEFT JOIN post_tags pt ON pt.tag_id = t.id
        ${whereClause}
@@ -228,6 +250,13 @@ async function updateTag(req, res) {
       });
     }
 
+    if (await tagIsUsedByProtectedPost(tagId)) {
+      return res.status(403).json({
+        success: false,
+        message: 'This tag is used by a protected post and cannot be edited',
+      });
+    }
+
     const [slugRows] = await db.query(
       'SELECT id FROM tags WHERE slug = ? AND id <> ? LIMIT 1',
       [tagSlug, tagId]
@@ -306,6 +335,12 @@ async function deleteTag(req, res) {
     }
 
     const detachedCount = await withTransaction(db, async (connection) => {
+      if (await tagIsUsedByProtectedPost(tagId, connection)) {
+        const forbiddenError = new Error('This tag is used by a protected post and cannot be deleted');
+        forbiddenError.statusCode = 403;
+        throw forbiddenError;
+      }
+
       const [detachResult] = await connection.query('DELETE FROM post_tags WHERE tag_id = ?', [tagId]);
       await connection.query('DELETE FROM tags WHERE id = ? LIMIT 1', [tagId]);
       return detachResult.affectedRows;
@@ -317,6 +352,13 @@ async function deleteTag(req, res) {
       detached_links: detachedCount,
     });
   } catch (error) {
+    if (error?.statusCode === 403) {
+      return res.status(403).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: 'Failed to delete tag',

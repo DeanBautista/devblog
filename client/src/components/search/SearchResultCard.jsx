@@ -50,6 +50,7 @@ export default function SearchResultCard({
   onEdit,
   onDelete,
   isDeleting = false,
+  isProtected = false,
 }) {
   const coverVariant = FALLBACK_COVERS[index % FALLBACK_COVERS.length];
   const normalizedTitle = title?.trim() || 'Untitled post';
@@ -64,7 +65,7 @@ export default function SearchResultCard({
     event.preventDefault();
     event.stopPropagation();
 
-    if (isDeleting || !hasEditAction) {
+    if (isDeleting || isProtected || !hasEditAction) {
       return;
     }
 
@@ -75,7 +76,7 @@ export default function SearchResultCard({
     event.preventDefault();
     event.stopPropagation();
 
-    if (isDeleting || !hasDeleteAction) {
+    if (isDeleting || isProtected || !hasDeleteAction) {
       return;
     }
 
@@ -116,9 +117,10 @@ export default function SearchResultCard({
             <button
               type="button"
               onClick={handleEditClick}
-              disabled={isDeleting}
+              disabled={isDeleting || isProtected}
               className="rounded-md border border-outline-variant/30 p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={`Edit ${normalizedTitle}`}
+              title={isProtected ? "This post is protected" : undefined}
             >
               <Edit size={14} />
             </button>
@@ -128,9 +130,10 @@ export default function SearchResultCard({
             <button
               type="button"
               onClick={handleDeleteClick}
-              disabled={isDeleting}
+              disabled={isDeleting || isProtected}
               className="rounded-md border border-outline-variant/30 p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={`Delete ${normalizedTitle}`}
+              title={isProtected ? "This post is protected" : undefined}
             >
               <Trash2 size={14} />
             </button>
