@@ -5,6 +5,7 @@ import SearchInputWithResults from "../../../components/search/SearchInputWithRe
 import SearchResultCard from "../../../components/search/SearchResultCard";
 import usePostsData from "./hooks/usePostsData";
 import { SKELETON_CARD_KEYS, FILTER_TABS } from "./constants";
+import { isProtectedPostId } from "../../../utils/protectedPosts";
 
 export default function Posts() {
     const navigate = useNavigate();
@@ -92,6 +93,7 @@ export default function Posts() {
                     renderResult={(post, index) => {
                         const parsedPostId = getParsedPostId(post);
                         const normalizedSlug = getNormalizedSlug(post);
+                        const isProtected = isProtectedPostId(parsedPostId);
 
                         return (
                             <SearchResultCard
@@ -101,6 +103,7 @@ export default function Posts() {
                                 tags={post?.tags}
                                 readTime={post?.reading_time}
                                 index={index}
+                                isProtected={isProtected}
                                 onEdit={
                                     normalizedSlug || parsedPostId
                                         ? () => handleSearchResultEdit(post)

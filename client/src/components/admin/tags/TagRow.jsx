@@ -16,9 +16,10 @@ export default function TagRow({
     const [nameValue, setNameValue] = useState(tag.name);
     const [slugValue, setSlugValue] = useState(tag.slug);
     const [isSlugDirty, setIsSlugDirty] = useState(false);
+    const isProtected = Boolean(tag.is_protected);
 
     const handleStartEdit = () => {
-        if (isUpdating || isDeleting) {
+        if (isUpdating || isDeleting || isProtected) {
             return;
         }
 
@@ -54,6 +55,10 @@ export default function TagRow({
     };
 
     const handleSave = async () => {
+        if (isProtected) {
+            return;
+        }
+
         const isUpdated = await onUpdate(tag.id, {
             name: nameValue,
             slug: slugValue,
@@ -68,7 +73,7 @@ export default function TagRow({
         <article className="rounded-xl border border-outline-variant/30 bg-surface-container-low/60 px-4 py-4 sm:px-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0 flex-1">
-                    {isEditing ? (
+                    {isEditing && !isProtected ? (
                         <div className="grid gap-2 md:grid-cols-2">
                             <input
                                 type="text"
@@ -115,7 +120,7 @@ export default function TagRow({
                             <button
                                 type="button"
                                 onClick={handleSave}
-                                disabled={isUpdating}
+                                disabled={isUpdating || isProtected}
                                 className="inline-flex items-center gap-1.5 rounded-md bg-primary-fixed px-3 py-2 text-xs font-semibold text-black transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 <Save size={14} />
@@ -135,17 +140,21 @@ export default function TagRow({
                             <button
                                 type="button"
                                 onClick={handleStartEdit}
-                                disabled={isDeleting || isUpdating}
+                                disabled={isProtected || isDeleting || isUpdating}
                                 className="inline-flex items-center gap-1.5 rounded-md border border-outline-variant/30 px-3 py-2 text-xs font-medium text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
+                                title={isProtected ? "This tag is used by a protected post" : undefined}
                             >
                                 <Pencil size={14} />
                                 Edit
                             </button>
                             <button
                                 type="button"
-                                onClick={() => onRequestDelete(tag)}
-                                disabled={isDeleting || isUpdating}
+                                onClick={() => {
+                                    if (!isProtected) onRequestDelete(tag);
+                                }}
+                                disabled={isProtected || isDeleting || isUpdating}
                                 className="inline-flex items-center gap-1.5 rounded-md border border-outline-variant/30 px-3 py-2 text-xs font-medium text-on-surface-variant transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
+                                title={isProtected ? "This tag is used by a protected post" : undefined}
                             >
                                 <Trash2 size={14} />
                                 {isDeleting ? "Deleting..." : "Delete"}

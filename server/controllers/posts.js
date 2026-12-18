@@ -6,6 +6,10 @@ const {
   uploadCoverImageBuffer,
   deleteUserOwnedCoverByUrl,
 } = require('../utils/cloudinary');
+const {
+  getProtectedPostIdsSql,
+  isProtectedPostId,
+} = require('../utils/protectedPosts');
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 5;
@@ -16,6 +20,7 @@ const MIN_TAG_IDS = 1;
 const MAX_TAG_IDS = 2;
 const POST_STATUS_PUBLISHED = 'published';
 const POST_STATUS_DRAFT = 'draft';
+const PROTECTED_POST_IDS_SQL = getProtectedPostIdsSql();
 
 const EDITABLE_POST_SELECT = `
   SELECT
@@ -304,6 +309,13 @@ async function getPostById(req, res) {
     });
   }
 
+  if (isProtectedPostId(postId)) {
+    return res.status(403).json({
+      success: false,
+      message: 'This post is protected and cannot be edited',
+    });
+  }
+
   try {
     const [rows] = await db.query(`${EDITABLE_POST_SELECT} WHERE id = ? LIMIT 1`, [postId]);
 
@@ -367,6 +379,13 @@ async function getPostBySlug(req, res) {
     }
 
     const ownedPost = rows[0];
+
+    if (isProtectedPostId(ownedPost.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'This post is protected and cannot be edited',
+      });
+    }
 
     if (String(ownedPost.user_id) !== String(userId)) {
       return res.status(403).json({
@@ -486,6 +505,23 @@ async function deletePostCoverImage(req, res) {
   }
 
   try {
+    const [protectedPostRows] = await db.query(
+      `SELECT id
+       FROM posts
+       WHERE id IN (${PROTECTED_POST_IDS_SQL})
+         AND cover_image = ?
+       LIMIT 1`,
+      [imageUrl]
+    );
+
+    if (protectedPostRows.length > 0) {
+      return res.status(403).json({
+        success: false,
+        cleaned: false,
+        message: 'This cover image belongs to a protected post',
+      });
+    }
+
     const cleanupResult = await deleteUserOwnedCoverByUrl({ imageUrl, userId });
 
     return res.json({
@@ -688,6 +724,13 @@ async function updatePost(req, res) {
     return res.status(401).json({
       success: false,
       message: 'Unauthorized',
+    });
+  }
+
+  if (isProtectedPostId(postId)) {
+    return res.status(403).json({
+      success: false,
+      message: 'This post is protected and cannot be edited',
     });
   }
 
@@ -1092,6 +1135,13 @@ async function deletePost(req, res) {
     return res.status(401).json({
       success: false,
       message: 'Unauthorized',
+    });
+  }
+
+  if (isProtectedPostId(postId)) {
+    return res.status(403).json({
+      success: false,
+      message: 'This post is protected and cannot be deleted',
     });
   }
 
