@@ -15,6 +15,8 @@ const PORT = process.env.PORT || 3000;
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:5173',
   'https://devblog-lemon.vercel.app',
+  'https://devcore-cms-dean.vercel.app'
+
 ];
 
 const allowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(','))
